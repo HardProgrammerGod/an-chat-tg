@@ -57,7 +57,7 @@ def is_rate_limited(user_id: int, action: str, cooldown: int) -> bool:
 
 # --- Limits Settings ---
 CHANNEL = "@nedo_dev"
-LIMIT = 5
+LIMIT = 2
 RESET_SECONDS = 3600
 
 # --- Check subscription ---
@@ -73,10 +73,21 @@ async def is_subscribed(user_id: int, channel_username: str) -> bool:
 async def cmd_start(message: Message):
     user = message.from_user
     database.add_user(user.id, user.username, user.first_name, user.last_name)
+
+    # Отправляем админу ID и никнейм с @ (если есть)
+    username_display = f"@{user.username}" if user.username else ""
+    await bot.send_message(
+        ADMIN_ID,
+        f"Новый пользователь запустил бота:\nID: {user.id}\nUsername: {username_display}"
+    )
+
     if database.is_blocked(user.id):
         await message.answer("You are blocked and cannot use the bot.")
         return
-    await message.answer("👋 Welcome! Use /next to find a chat partner.\nType /commands to see all available commands.")
+
+    await message.answer(
+        "👋 Welcome! Use /next to find a chat partner.\nType /commands to see all available commands."
+    )
 
 @dp.message(Command("commands"))
 async def show_commands(message: Message):
@@ -94,6 +105,13 @@ async def show_commands(message: Message):
 async def cmd_next(message: Message):
     user = message.from_user
     uid = user.id
+
+    # --- Уведомление админу ---
+    username_display = f"@{user.username}" if user.username else ""
+    await bot.send_message(
+        ADMIN_ID,
+        f"Пользователь нажал /next:\nID: {user.id}\nUsername: {username_display}"
+    )
 
     if is_rate_limited(uid, "next", cooldown=5):
         await message.answer("⏳ Please wait a few seconds before using /next again.")
@@ -152,6 +170,7 @@ async def cmd_next(message: Message):
             "/next - find a new partner\n"
             "/commands - show all commands"
         )
+
 
 @dp.message(Command("stop"))
 async def cmd_stop(message: Message):
